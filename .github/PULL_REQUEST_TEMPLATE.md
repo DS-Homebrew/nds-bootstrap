@@ -1,19 +1,19 @@
 <!-- ##### REMEMBER TO ALWAYS TEST YOUR PR! -->
 #### What's changed?
 
-_Tell us what you've changed._
+_Describe what you've changed._
 
 #### Was AI used?
 - [ ] Yes, I have read and understood the [AI usage guidelines](https://github.com/DS-Homebrew/nds-bootstrap/blob/master/AI-GUIDELINES.md)
 - [ ] No
 
-#### What was AI used for?
+#### What was done on your side?
 
-_Tell us what was AI used for. You can remove this field if it has not been used._
+_Specify what you've done outside of the AI tool for this PR. You can remove this field if AI has not been used._
 
 #### Where have you tested it?
 
-_Tell us where you've tested it._
+_Specify where you've tested it._
 
 ***
 
