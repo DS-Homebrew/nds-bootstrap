@@ -528,17 +528,17 @@ void patchSleepInputWrite(cardengineArm7* ce7, const tNDSHeader* ndsHeader, cons
 	dbg_printf("\n\n");
 }
 
-static void patch2FFFFF0Loop(const tNDSHeader* ndsHeader, const module_params_t* moduleParams) {
+static void patch2FFFFF0Check(const tNDSHeader* ndsHeader, const module_params_t* moduleParams) {
 	if (moduleParams->sdk_version < 0x5000000 || ndsHeader->unitCode > 0 || !dsiBinariesForNtrTitle) {
 		return;
 	}
 
-	u32* offset = find2FFFFF0LoopOffset(ndsHeader);
+	u32* offset = find2FFFFF0CheckOffset(ndsHeader);
 	if (offset) {
 		*offset = 0xE12FFF1E; // bx lr
 		// offset[0] = 0xE1A00000; // nop
 		// offset[1] = 0xE3A07001; // mov r7, #1
-		dbg_printf("2FFFFF0 loop location : ");
+		dbg_printf("2FFFFF0 check location : ");
 		dbg_hexa((u32)offset);
 		dbg_printf("\n\n");
 	}
@@ -828,7 +828,7 @@ u32 patchCardNdsArm7(
 	patchScfgExt(ndsHeader);
 	patchSleepMode(ndsHeader);
 
-	patch2FFFFF0Loop(ndsHeader, moduleParams);
+	patch2FFFFF0Check(ndsHeader, moduleParams);
 	patchRamClear(ndsHeader, moduleParams);
 	patchRamClearI(ndsHeader, moduleParams, false);
 

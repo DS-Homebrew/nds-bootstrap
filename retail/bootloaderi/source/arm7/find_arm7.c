@@ -95,8 +95,10 @@ static const u32 sleepInputWriteSignature[1]         = {0x13A04902};
 static const u32 sleepInputWriteSignatureAlt[1]      = {0x11A05004};
 static const u16 sleepInputWriteBeqSignatureThumb[1] = {0xD000};
 
+// A check for 0x02FFFFF0
+static const u32 _2FFFFF0CheckSignature[4] = {0xE92D40F8, 0xE3A07000, 0xE1A06001, 0xE3500000};
+
 // A loop after a check for 0x02FFFFF0
-static const u32 _2FFFFF0LoopSignature[4] = {0xE92D40F8, 0xE3A07000, 0xE1A06001, 0xE3500000};
 // static const u32 _2FFFFF0LoopSignature[2] = {0xE3550C03, 0xBAFFFFF3};
 
 // RAM clear
@@ -1144,17 +1146,17 @@ u32* findSleepInputWriteOffset(const tNDSHeader* ndsHeader, const module_params_
 	return offset;
 }
 
-u32* find2FFFFF0LoopOffset(const tNDSHeader* ndsHeader) {
-	dbg_printf("find2FFFFF0LoopOffset:\n");
+u32* find2FFFFF0CheckOffset(const tNDSHeader* ndsHeader) {
+	dbg_printf("find2FFFFF0CheckOffset:\n");
 
 	u32* offset = findOffset(
 		(u32*)ndsHeader->arm7destination, newArm7binarySize,
-		_2FFFFF0LoopSignature, 4
+		_2FFFFF0CheckSignature, 4
 	);
 	if (offset) {
-		dbg_printf("2FFFFF0 loop found\n");
+		dbg_printf("2FFFFF0 check found\n");
 	} else {
-		dbg_printf("2FFFFF0 loop not found\n");
+		dbg_printf("2FFFFF0 check not found\n");
 	}
 
 	dbg_printf("\n");
