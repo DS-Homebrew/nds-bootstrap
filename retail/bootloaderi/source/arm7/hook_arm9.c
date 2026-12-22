@@ -174,7 +174,7 @@ void configureRomMap(cardengineArm9* ce9, const tNDSHeader* ndsHeader, const u32
 	ce9->romLocation = romLocation;
 	ce9->romLocation -= romStart;
 
-	if (ndsHeader->unitCode > 0 && dsiMode) {
+	if ((ndsHeader->unitCode > 0 || dsiBinariesForNtrTitle) && dsiMode) {
 		// ROM map is not used for TWL games in DSi mode
 		return;
 	}
@@ -293,7 +293,7 @@ int hookNdsRetailArm9(
 	if (colorLutBlockVCount) {
 		ce9->valueBits |= b_colorLutBlockVCount;
 	}
-	if (!ROMinRAM && dsiWramAccess && !dsiWramMirrored && (ndsHeader->unitCode == 0 || !dsiModeConfirmed) && baseFatSize != 0) {
+	if (!ROMinRAM && dsiWramAccess && !dsiWramMirrored && ((ndsHeader->unitCode == 0 && !dsiBinariesForNtrTitle) || !dsiModeConfirmed) && baseFatSize != 0) {
 		const u32 fntFatSize = (baseFatOff-baseFntOff)+baseFatSize;
 		if (fntFatSize <= (colorLutEnabled ? 0x32800 : 0x80000)) {
 			ce9->fntSrc = baseFntOff;
@@ -321,7 +321,7 @@ int hookNdsRetailArm9(
 				ce9->overlaysSizeAlign += ce9->cacheBlockSize;
 			}
 		}
-		if (ndsHeader->unitCode > 0 && dsiMode) {
+		if ((ndsHeader->unitCode > 0 || dsiBinariesForNtrTitle) && dsiMode) {
 			extern u32 cheatSizeTotal;
 			const bool cheatsEnabled = (cheatSizeTotal > 4 && cheatSizeTotal <= 0x8000);
 			const bool specialTitle = (strncmp(romTid, "V2G", 3) == 0 || strncmp(romTid, "DD3", 3) == 0);
@@ -421,7 +421,7 @@ int hookNdsRetailArm9(
 			ce9->valueBits |= b_resetOnEveryException;
 		}
 
-		if ((ndsHeader->unitCode == 0 || !dsiMode) && !ce9DldiBinary) {
+		if (((ndsHeader->unitCode == 0 && !dsiBinariesForNtrTitle) || !dsiMode) && !ce9DldiBinary) {
 			u32* cacheAddressTable = (u32*)(!laterSdk ? CACHE_ADDRESS_TABLE_LOCATION2 : CACHE_ADDRESS_TABLE_LOCATION);
 			u32 addr = ce9->cacheAddress;
 

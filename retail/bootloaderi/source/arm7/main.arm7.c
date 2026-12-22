@@ -841,7 +841,7 @@ static module_params_t* loadModuleParams(const tNDSHeader* ndsHeader, bool* foun
 }
 
 u32 getRomPartLocation(const tNDSHeader* ndsHeader, const bool isESdk2, const bool isSdk5, const bool dsiBios) {
-	if (ndsHeader->unitCode > 0 && dsiModeConfirmed) {
+	if ((ndsHeader->unitCode > 0 || dsiBinariesForNtrTitle) && dsiModeConfirmed) {
 		return ROM_LOCATION_TWLSDK;
 	}
 	return dsiModeConfirmed ? ROM_LOCATION_DSIMODE : ROM_LOCATION;
@@ -852,7 +852,7 @@ u32 getRomLocation(const tNDSHeader* ndsHeader, const bool isESdk2, const bool i
 }
 
 bool romLocationAdjust(const tNDSHeader* ndsHeader, const bool laterSdk, const bool isSdk5, u32* romLocation, const u16 blockSize) {
-	const bool ntrType = (ndsHeader->unitCode == 0);
+	const bool ntrType = (ndsHeader->unitCode == 0 && !dsiBinariesForNtrTitle);
 	const bool cluster32KB = (blockSize == 0x8000);
 	const u32 romLocationOld = *romLocation;
 	if (*romLocation == 0x0C3FC000) {
@@ -899,7 +899,7 @@ static bool isROMLoadableInRAM(const tDSiHeader* dsiHeader, const tNDSHeader* nd
 	 && strncmp(romTid, "KPP", 3) != 0
 	 && strncmp(romTid, "KPF", 3) != 0)
 	) {
-		const bool twlType = (ROMsupportsDsiMode(ndsHeader) && dsiModeConfirmed);
+		const bool twlType = ((ROMsupportsDsiMode(ndsHeader) || dsiBinariesForNtrTitle) && dsiModeConfirmed);
 		const bool cheatsEnabled = (cheatSizeTotal > 4 && cheatSizeTotal <= 0x8000);
 		u32 wramSize = (dsiWramAccess && !dsiWramMirrored) ? (colorLutEnabled ? 0x32800 : 0x80000) : 0;
 		if (ce7Location == CARDENGINEI_ARM7_LOCATION) {
@@ -1339,7 +1339,7 @@ static void startBinary_ARM7(void) {
 }
 
 static void setMemoryAddress(const tNDSHeader* ndsHeader, const module_params_t* moduleParams) {
-	if (ROMsupportsDsiMode(ndsHeader) && dsiModeConfirmed) {
+	if ((ROMsupportsDsiMode(ndsHeader) || dsiBinariesForNtrTitle) && dsiModeConfirmed) {
 		if (isDSiWare && !dsiWareAsSlot1) {
 			u32* deviceListAddr = (u32*)(*(u32*)0x02FFE1D4);
 
@@ -1789,9 +1789,14 @@ int arm7_main(void) {
 		esrbOutput();
 	}
 
-	if (ROMsupportsDsiMode(ndsHeader) && dsiModeConfirmed) {
+	if ((ROMsupportsDsiMode(ndsHeader) || dsiBinariesForNtrTitle) && dsiModeConfirmed) {
 		extern u32* lastClusterCacheUsed;
 		extern u32 clusterCache;
+		if (dsiBinariesForNtrTitle) {
+			tonccpy(__DSiHeader, ndsHeader, 0x160);
+			__DSiHeader->arm7idestination = (void*)0x02E80000;
+			__DSiHeader->arm7ibinarySize = *(u32*)DONOR_ROM_ARM7I_SIZE_LOCATION;
+		}
 		if (((u32)ndsHeader->arm9destination+ndsHeader->arm9binarySize) < DONOR_ROM_ARM7_LOCATION && *(u32*)DONOR_ROM_ARM7_SIZE_LOCATION != 0) {
 			*(u32*)0x02FFE1A0 = *(u32*)DONOR_ROM_MBK6_LOCATION;
 			*(u32*)0x02FFE1D4 = *(u32*)DONOR_ROM_DEVICE_LIST_LOCATION;
@@ -2234,10 +2239,10 @@ int arm7_main(void) {
 
 		const bool twlTouch = (cdcReadReg(CDC_SOUND, 0x22) == 0xF0);
 
-		if (!twlTouch || !dsiModeConfirmed || !ROMsupportsDsiMode(&dsiHeaderTemp.ndshdr) || (ROMsupportsDsiMode(&dsiHeaderTemp.ndshdr) && !(*(u8*)0x02FFE1BF & BIT(0)))) {
+		if (!twlTouch || !dsiModeConfirmed || (!ROMsupportsDsiMode(&dsiHeaderTemp.ndshdr) && !dsiBinariesForNtrTitle) || (ROMsupportsDsiMode(&dsiHeaderTemp.ndshdr) && !(*(u8*)0x02FFE1BF & BIT(0)))) {
 			NDSTouchscreenMode();
 			*(vu16*)0x4000500 = 0x807F;
-			if (!dsiModeConfirmed || !ROMsupportsDsiMode(&dsiHeaderTemp.ndshdr)) {
+			if (!dsiModeConfirmed || (!ROMsupportsDsiMode(&dsiHeaderTemp.ndshdr) && !dsiBinariesForNtrTitle)) {
 				REG_GPIO_WIFI |= BIT(8);	// Old NDS-Wifi mode
 			}
 		}
@@ -2246,7 +2251,7 @@ int arm7_main(void) {
 			writePowerManagement(PM_CONTROL_REG, temp);
 		}
 
-		if (dsiModeConfirmed && ROMsupportsDsiMode(&dsiHeaderTemp.ndshdr)) {
+		if (dsiModeConfirmed && (ROMsupportsDsiMode(&dsiHeaderTemp.ndshdr) || dsiBinariesForNtrTitle)) {
 			if (!twlTouch) {
 				*(u8*)0x02FFE1BF &= ~BIT(0);	// Set NTR touch mode (Disables camera)
 			} else/* if (!(*(u8*)0x02FFE1BF & BIT(0))) {
@@ -2274,17 +2279,17 @@ int arm7_main(void) {
 
 		// dbg_printf("Trying to patch the card...\n");
 
-		const u16 ce9size = (ROMsupportsDsiMode(&dsiHeaderTemp.ndshdr) && dsiModeConfirmed)
+		const u16 ce9size = ((ROMsupportsDsiMode(&dsiHeaderTemp.ndshdr) || dsiBinariesForNtrTitle) && dsiModeConfirmed)
 			? CARDENGINEI_ARM9_TWLSDK_COPY_SIZE : CARDENGINEI_ARM9_SIZE;
 		ce7Location = *(u32*)CARDENGINEI_ARM7_BUFFERED_LOCATION;
 		u32 ce7Size = (CARDENGINEI_ARM7_SIZE + LOADER_RETURN_SIZE);
 
-		const bool useSdk5ce7 = (isSdk5(moduleParams) && ROMsupportsDsiMode(&dsiHeaderTemp.ndshdr) && dsiModeConfirmed);
+		const bool useSdk5ce7 = (isSdk5(moduleParams) && (ROMsupportsDsiMode(&dsiHeaderTemp.ndshdr) || dsiBinariesForNtrTitle) && dsiModeConfirmed);
 		if (useSdk5ce7) {
 			ce7Size = (CARDENGINEI_ARM7_TWLSDK_SIZE + LOADER_RETURN_SDK5_SIZE);
 		}
 
-		if (!ROMsupportsDsiMode(&dsiHeaderTemp.ndshdr) || !dsiModeConfirmed) {
+		if ((!ROMsupportsDsiMode(&dsiHeaderTemp.ndshdr) && !dsiBinariesForNtrTitle) || !dsiModeConfirmed) {
 			tonccpy((char*)ROM_FILE_LOCATION_MAINMEM, romFile, sizeof(aFile));
 			tonccpy((char*)SAV_FILE_LOCATION_MAINMEM, savFile, sizeof(aFile));
 		}
@@ -2312,7 +2317,7 @@ int arm7_main(void) {
 				errorOutput();
 			}
 		}
-		if (ROMsupportsDsiMode(ndsHeader) && dsiModeConfirmed) {
+		if ((ROMsupportsDsiMode(ndsHeader) || dsiBinariesForNtrTitle) && dsiModeConfirmed) {
 			cheatEngineOffset = (consoleModel > 0) ? CHEAT_ENGINE_TWLSDK_LOCATION_3DS : CHEAT_ENGINE_TWLSDK_LOCATION;
 			if (consoleModel == 0 && ((!scfgBios9i() && *(u32*)0x02F70000 == 0xEA00002E) || ((REG_SCFG_ROM & BIT(9)) && *(u32*)0x02F78020 == 0xEA001FF6))) {
 				// There is no room to place cheats if external DSi BIOS dumps are loaded on (retail) DSi consoles
@@ -2346,7 +2351,7 @@ int arm7_main(void) {
 		*(u32*)(COLOR_LUT_BUFFERED_LOCATION-4) = 0;
 		toncset((u16*)COLOR_LUT_BUFFERED_LOCATION, 0, 0x10000);
 
-		if (ROMsupportsDsiMode(ndsHeader) && dsiModeConfirmed) {
+		if ((ROMsupportsDsiMode(ndsHeader) || dsiBinariesForNtrTitle) && dsiModeConfirmed) {
 			ce9Location = *(u32*)CARDENGINEI_ARM9_SDK5_BUFFERED_LOCATION;
 			tonccpy((u32*)ce9Location, (u32*)CARDENGINEI_ARM9_SDK5_BUFFERED_LOCATION, ce9size);
 		} else {
@@ -2479,7 +2484,7 @@ int arm7_main(void) {
 		}
 
 		if ((ROMsupportsDsiMode(ndsHeader) || isSdk5(moduleParams)) && usesCloneboot) {
-			fileRead((char*)((ROMsupportsDsiMode(ndsHeader) && dsiModeConfirmed) ? 0x02FFDC00 : 0x027FFEC0), romFile, clonebootOffset, 0x88); // Pre-load RSA key
+			fileRead((char*)(((ROMsupportsDsiMode(ndsHeader) || dsiBinariesForNtrTitle) && dsiModeConfirmed) ? 0x02FFDC00 : 0x027FFEC0), romFile, clonebootOffset, 0x88); // Pre-load RSA key
 		}
 
 		if (useApPatch) {
@@ -2492,10 +2497,10 @@ int arm7_main(void) {
 		}
 
 		if (!ROMinRAM && overlayPatch) {
-			aFile* apFixOverlaysFile = (aFile*)((ROMsupportsDsiMode(ndsHeader) && dsiModeConfirmed) ? OVL_FILE_LOCATION_TWLSDK : OVL_FILE_LOCATION_MAINMEM);
+			aFile* apFixOverlaysFile = (aFile*)(((ROMsupportsDsiMode(ndsHeader) || dsiBinariesForNtrTitle) && dsiModeConfirmed) ? OVL_FILE_LOCATION_TWLSDK : OVL_FILE_LOCATION_MAINMEM);
 			getFileFromCluster(apFixOverlaysFile, apFixOverlaysCluster, gameOnFlashcard);
 			buildFatTableCacheCompressed(apFixOverlaysFile);
-			if (!ROMsupportsDsiMode(ndsHeader) || !dsiModeConfirmed) {
+			if ((!ROMsupportsDsiMode(ndsHeader) && !dsiBinariesForNtrTitle) || !dsiModeConfirmed) {
 				tonccpy((char*)(dsiEnhancedMbk ? OVL_FILE_LOCATION_ALT : OVL_FILE_LOCATION), apFixOverlaysFile, sizeof(aFile));
 			}
 
@@ -2520,11 +2525,11 @@ int arm7_main(void) {
 			dbg_printf("Overlays cached to a file\n");
 		}
 
-		if (!ROMinRAM && ((ROMsupportsDsiMode(ndsHeader) && !isDSiWare && (!dsiModeConfirmed || consoleModel > 0)) || !ROMsupportsDsiMode(ndsHeader))) {
+		if (!ROMinRAM && (((ROMsupportsDsiMode(ndsHeader) || dsiBinariesForNtrTitle) && !isDSiWare && (!dsiModeConfirmed || consoleModel > 0)) || !ROMsupportsDsiMode(ndsHeader))) {
 			loadROMPartIntoRAM(ndsHeader, romFile);
 		}
 
-		if (!ROMinRAM && dsiWramAccess && !dsiWramMirrored && (!ROMsupportsDsiMode(ndsHeader) || !dsiModeConfirmed)) {
+		if (!ROMinRAM && dsiWramAccess && !dsiWramMirrored && ((!ROMsupportsDsiMode(ndsHeader) && !dsiBinariesForNtrTitle) || !dsiModeConfirmed)) {
 			loadNitroFileInfoIntoRAM(ndsHeader, romFile);
 		}
 

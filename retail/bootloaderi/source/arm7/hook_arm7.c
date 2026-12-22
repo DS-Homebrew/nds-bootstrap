@@ -211,7 +211,7 @@ int hookNdsRetailArm7(
 	u32* hookLocation = patchOffsetCache.a7IrqHookOffset;
 	if (!hookLocation) {
 		// Now find the IRQ vector table
-		if (ndsHeader->unitCode > 0) {
+		if (ndsHeader->unitCode > 0 || dsiBinariesForNtrTitle) {
 			switch (newArm7binarySize) {	// SDK 5
 				case 0x0001D5A8:
 					hookLocation = (u32*)0x239D280;		// DS WiFi Settings
@@ -505,7 +505,7 @@ int hookNdsRetailArm7(
 		ce7->romLocation -= romOffset;
 	}
 
-	if ((dataToPreloadFound(ndsHeader) || ROMinRAM) && (ndsHeader->unitCode == 0 || !dsiMode)) {
+	if ((dataToPreloadFound(ndsHeader) || ROMinRAM) && ((ndsHeader->unitCode == 0 && !dsiBinariesForNtrTitle) || !dsiMode)) {
 		extern u32 romMapLines;
 		extern u32 romMap[][3];
 

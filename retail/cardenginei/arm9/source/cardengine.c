@@ -1744,6 +1744,14 @@ u32 myIrqEnable(u32 irq) {
 
 		setLowVectors();
 	}
+
+	if (ndsHeader->unitCode == 0) {
+		// Set up stuff for NTR titles
+		*(u16*)0x02FFFC24 = 0x400;
+		while (*(u32*)0x02FFFF88 < 0x40000) {
+			*(u32*)0x02FFFF88 += 0x10000;
+		}
+	}
 	#else
 	initialize();
 	#endif

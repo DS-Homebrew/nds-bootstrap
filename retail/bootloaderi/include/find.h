@@ -135,6 +135,7 @@ u32* findSwiGetPitchTableOffset(const tNDSHeader* ndsHeader, const module_params
 u32* findSleepPatchOffset(const tNDSHeader* ndsHeader);
 u16* findSleepPatchOffsetThumb(const tNDSHeader* ndsHeader);
 u32* findSleepInputWriteOffset(const tNDSHeader* ndsHeader, const module_params_t* moduleParams);
+u32* find2FFFFF0LoopOffset(const tNDSHeader* ndsHeader);
 u32* findRamClearOffset(const tNDSHeader* ndsHeader);
 u32* findRamClearIOffset(const tNDSHeader* ndsHeader);
 u32* findRamClearI2Offset(const u32* ramClearIOffset);

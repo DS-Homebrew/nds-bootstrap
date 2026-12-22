@@ -199,7 +199,7 @@ static void patchSwiHalt(const cardengineArm7* ce7, const tNDSHeader* ndsHeader,
 }
 
 void patchScfgExt(const tNDSHeader* ndsHeader) {
-	if (ndsHeader->unitCode == 0) return;
+	if (ndsHeader->unitCode == 0 && !dsiBinariesForNtrTitle) return;
 
 	const u32 scfgLoc = 0x2FFFD00;
 
@@ -271,7 +271,7 @@ static void fixForDifferentBios(const cardengineArm7* ce7, const tNDSHeader* nds
 	}
 
 	// swi get pitch table
-	if (swiGetPitchTableOffset && (!(REG_SCFG_ROM & BIT(9)) || ((REG_SCFG_ROM & BIT(9)) && ndsHeader->unitCode > 0 && dsiModeConfirmed))) {
+	if (swiGetPitchTableOffset && (!(REG_SCFG_ROM & BIT(9)) || ((REG_SCFG_ROM & BIT(9)) && (ndsHeader->unitCode > 0 || dsiBinariesForNtrTitle) && dsiModeConfirmed))) {
 		// Patch
 		if (useGetPitchTableBranch) {
 			tonccpy(swiGetPitchTableOffset, ce7->patches->j_twlGetPitchTableThumb, 0x40);
@@ -294,7 +294,7 @@ static void fixForDifferentBios(const cardengineArm7* ce7, const tNDSHeader* nds
 	dbg_hexa((u32)swiGetPitchTableOffset);
 	dbg_printf("\n\n");
 
-	if ((REG_SCFG_ROM & BIT(9)) && *(u32*)0x02F78020 == 0xEA001FF6 && ndsHeader->unitCode > 0 && dsiModeConfirmed) {
+	if ((REG_SCFG_ROM & BIT(9)) && *(u32*)0x02F78020 == 0xEA001FF6 && (ndsHeader->unitCode > 0 || dsiBinariesForNtrTitle) && dsiModeConfirmed) {
 		u16* swi24Offset = patchOffsetCache.a7Swi24Offset;
 		u16* swi25Offset = patchOffsetCache.a7Swi25Offset;
 		u16* swi26Offset = patchOffsetCache.a7Swi26Offset;
@@ -528,8 +528,24 @@ void patchSleepInputWrite(cardengineArm7* ce7, const tNDSHeader* ndsHeader, cons
 	dbg_printf("\n\n");
 }
 
+static void patch2FFFFF0Loop(const tNDSHeader* ndsHeader, const module_params_t* moduleParams) {
+	if (moduleParams->sdk_version < 0x5000000 || ndsHeader->unitCode > 0 || !dsiBinariesForNtrTitle) {
+		return;
+	}
+
+	u32* offset = find2FFFFF0LoopOffset(ndsHeader);
+	if (offset) {
+		*offset = 0xE12FFF1E; // bx lr
+		// offset[0] = 0xE1A00000; // nop
+		// offset[1] = 0xE3A07001; // mov r7, #1
+		dbg_printf("2FFFFF0 loop location : ");
+		dbg_hexa((u32)offset);
+		dbg_printf("\n\n");
+	}
+}
+
 static void patchRamClear(const tNDSHeader* ndsHeader, const module_params_t* moduleParams) {
-	if (moduleParams->sdk_version < 0x5000000 || ndsHeader->unitCode == 0 || dsiModeConfirmed) {
+	if (moduleParams->sdk_version < 0x5000000 || (ndsHeader->unitCode == 0 && !dsiBinariesForNtrTitle) || dsiModeConfirmed) {
 		return;
 	}
 
@@ -551,7 +567,7 @@ static void patchRamClear(const tNDSHeader* ndsHeader, const module_params_t* mo
 }
 
 void patchRamClearI(const tNDSHeader* ndsHeader, const module_params_t* moduleParams, const bool _isDSiWare) {
-	if (moduleParams->sdk_version < 0x5000000 || ndsHeader->unitCode == 0 || !dsiModeConfirmed) {
+	if (moduleParams->sdk_version < 0x5000000 || (ndsHeader->unitCode == 0 && !dsiBinariesForNtrTitle) || !dsiModeConfirmed) {
 		return;
 	}
 
@@ -693,7 +709,7 @@ static void patchSrlStart(cardengineArm7* ce7, const tNDSHeader* ndsHeader) {
 }
 
 static void patchSdCardReset(const tNDSHeader* ndsHeader, const module_params_t* moduleParams) {
-	if (ndsHeader->unitCode == 0 || !dsiModeConfirmed) return;
+	if ((ndsHeader->unitCode == 0 && !dsiBinariesForNtrTitle) || !dsiModeConfirmed) return;
 
 	// DSi SD Card reset
 	u32* sdCardResetOffset = patchOffsetCache.sdCardResetOffset;
@@ -745,7 +761,7 @@ bool patchSdCardFuncs(cardengineArm7* ce7, const tNDSHeader* ndsHeader) {
 }
 
 void patchAutoPowerOff(const tNDSHeader* ndsHeader) {
-	if (!i2cBricked || ndsHeader->unitCode == 0 || !dsiModeConfirmed) return;
+	if (!i2cBricked || (ndsHeader->unitCode == 0 && !dsiBinariesForNtrTitle) || !dsiModeConfirmed) return;
 
 	u32* offset = patchOffsetCache.autoPowerOffOffset;
 	if (!patchOffsetCache.autoPowerOffOffset) {
@@ -793,9 +809,9 @@ u32 patchCardNdsArm7(
 	const bool buttonsRemapped
 ) {
 	newArm7binarySize = ndsHeader->arm7binarySize;
-	newArm7ibinarySize = __DSiHeader->arm7ibinarySize;
+	newArm7ibinarySize = (ndsHeader->unitCode == 0) ? 0 : __DSiHeader->arm7ibinarySize;
 
-	if ((ndsHeader->unitCode > 0 || (memcmp(ndsHeader->gameCode, "AYI", 3) == 0 && ndsHeader->arm7binarySize == 0x25F70)) && ((u32)ndsHeader->arm9destination+ndsHeader->arm9binarySize) < DONOR_ROM_ARM7_LOCATION && *(u32*)DONOR_ROM_ARM7_SIZE_LOCATION != 0) {
+	if (((u32)ndsHeader->arm9destination+ndsHeader->arm9binarySize) < DONOR_ROM_ARM7_LOCATION && *(u32*)DONOR_ROM_ARM7_SIZE_LOCATION != 0) {
 		// Replace incompatible ARM7 binary
 		newArm7binarySize = *(u32*)DONOR_ROM_ARM7_SIZE_LOCATION;
 		newArm7ibinarySize = *(u32*)DONOR_ROM_ARM7I_SIZE_LOCATION;
@@ -812,6 +828,7 @@ u32 patchCardNdsArm7(
 	patchScfgExt(ndsHeader);
 	patchSleepMode(ndsHeader);
 
+	patch2FFFFF0Loop(ndsHeader, moduleParams);
 	patchRamClear(ndsHeader, moduleParams);
 	patchRamClearI(ndsHeader, moduleParams, false);
 

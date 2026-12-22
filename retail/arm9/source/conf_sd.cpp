@@ -388,6 +388,9 @@ static void load_conf(configuration* conf, const char* fn) {
 	// SDK5.x (TWL) DSi-Exclusive Donor NDS path
 	conf->donorTwlOnlyPath = strdup(config_file.fetch("NDS-BOOTSTRAP", "DONORTWLONLY_NDS_PATH").c_str());
 
+	// Use donor ARM7/ARM7i binaries in DS games running in forced DSi mode
+	conf->twlDonorForNtrTitle = (bool)strtol(config_file.fetch("NDS-BOOTSTRAP", "DONORTWL_FOR_NTR", "0").c_str(), NULL, 0);
+
 	// NDS path used when quitting game
 	conf->quitPath = strdup(config_file.fetch("NDS-BOOTSTRAP", "QUIT_PATH").c_str());
 
@@ -1186,6 +1189,7 @@ int loadFromSD(configuration* conf, const char *bootstrapPath) {
 	conf->cacheBlockSize = (memcmp(romTid, "B3R", 3) == 0) ? 0x8000 : 0x4000;
 
 	const bool displayEsrb = (newRegion == 1 && memcmp(romTid, "UBR", 3) != 0 && memcmp(romTid, "HND", 3) != 0 && memcmp(romTid, "HNE", 3) != 0);
+	bool dsiBinariesForNtrTitle = (conf->dsiMode == 2 && conf->twlDonorForNtrTitle);
 
 	if (dsiFeatures() && !conf->b4dsMode) {
 		if (!isDSiMode()) {
@@ -1196,7 +1200,10 @@ int loadFromSD(configuration* conf, const char *bootstrapPath) {
 		bool twlDonor = true;
 
 		// Load donor ROM's arm7 binary, if needed
-		if (conf->useSdk20Donor) {
+		if (dsiBinariesForNtrTitle) {
+			donorNdsFile = fopen(conf->donorTwlPath, "rb");
+			twlDonor = true;
+		} else if (conf->useSdk20Donor) {
 			donorNdsFile = fopen(conf->donor20Path, "rb");
 			twlDonor = false;
 		} else if (REG_SCFG_EXT7 == 0
@@ -1255,16 +1262,22 @@ int loadFromSD(configuration* conf, const char *bootstrapPath) {
 				fread(&donorModcrypt2len, sizeof(u32), 1, donorNdsFile);
 				fseek(donorNdsFile, donorArm7Offset, SEEK_SET);
 				fread((u8*)DONOR_ROM_ARM7_LOCATION, 1, *(u32*)DONOR_ROM_ARM7_SIZE_LOCATION, donorNdsFile);
+				if (dsiBinariesForNtrTitle) {
+					conf->valueBits4 |= BIT(2);
+				}
 				donorLoaded = true;
 			} else {
 				fclose(donorNdsFile);
+				dsiBinariesForNtrTitle = false;
 			}
+		} else {
+			dsiBinariesForNtrTitle = false;
 		}
 	}
 
 	if (dsiFeatures() && !conf->b4dsMode) {
 		toncset((u32*)0x02E80000, 0, 0x800); // Clear nds-bootstrap arm7i binary from RAM
-		if ((conf->dsiMode > 0 && unitCode > 0) || conf->isDSiWare) {
+		if (dsiBinariesForNtrTitle || (conf->dsiMode > 0 && unitCode > 0) || conf->isDSiWare) {
 			uint8_t *target = (uint8_t *)TARGETBUFFERHEADER ;
 			fseek(ndsFile, 0, SEEK_SET);
 			fread(target, 1, 0x1000, ndsFile);
@@ -1299,17 +1312,22 @@ int loadFromSD(configuration* conf, const char *bootstrapPath) {
 				}
 			}*/
 
-			if (ndsArm9Offset >= 0x02400000) {
-				fseek(ndsFile, ndsArm9BinOffset, SEEK_SET);
-				fread((u32*)ndsArm9Offset, 1, ndsArm9ilen, ndsFile);
-			}
-			if (ndsArm9ilen) {
-				fseek(ndsFile, ndsArm9isrc, SEEK_SET);
-				fread((u32*)ndsArm9idst, 1, ndsArm9ilen, ndsFile);
+			if (unitCode > 0) {
+				if (ndsArm9Offset >= 0x02400000) {
+					fseek(ndsFile, ndsArm9BinOffset, SEEK_SET);
+					fread((u32*)ndsArm9Offset, 1, ndsArm9ilen, ndsFile);
+				}
+				if (ndsArm9ilen) {
+					fseek(ndsFile, ndsArm9isrc, SEEK_SET);
+					fread((u32*)ndsArm9idst, 1, ndsArm9ilen, ndsFile);
+				}
 			}
 			if (donorLoaded) {
 				if (*(u32*)DONOR_ROM_ARM7I_SIZE_LOCATION) {
 					fseek(donorNdsFile, donorArm7iOffset, SEEK_SET);
+					if (dsiBinariesForNtrTitle) {
+						ndsArm7idst = 0x02E80000;
+					}
 					fread((u32*)ndsArm7idst, 1, *(u32*)DONOR_ROM_ARM7I_SIZE_LOCATION, donorNdsFile);
 				}
 			} else {
@@ -1319,7 +1337,7 @@ int loadFromSD(configuration* conf, const char *bootstrapPath) {
 				}
 			}
 
-			if (target[0x1C] & 2)
+			if (unitCode > 0 && target[0x1C] & 2)
 			{
 				u8 key[16] = {0} ;
 				u8 keyp[16] = {0} ;
@@ -1597,8 +1615,8 @@ int loadFromSD(configuration* conf, const char *bootstrapPath) {
 				conf->valueBits3 |= BIT(7);
 			}
 
-			if ((unitCode > 0 && conf->dsiMode) || conf->isDSiWare) {
-				const bool binary3 = (REG_SCFG_EXT7 == 0 ? !dsiEnhancedMbk : (a7mbk6 != 0x00403000));
+			if (dsiBinariesForNtrTitle || (unitCode > 0 && conf->dsiMode) || conf->isDSiWare) {
+				const bool binary3 = dsiBinariesForNtrTitle ? false : (REG_SCFG_EXT7 == 0 ? !dsiEnhancedMbk : (a7mbk6 != 0x00403000));
 
 				// Load SDK5 ce7 binary
 				rc = loadCardEngineBinary(

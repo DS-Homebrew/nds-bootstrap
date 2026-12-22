@@ -1739,6 +1739,13 @@ void patchHiHeapPointer(const module_params_t* moduleParams, const tNDSHeader* n
 				}	break;
 			}
 		// }
+	} else if (dsiBinariesForNtrTitle) {
+		/* if (((ce9DldiBinary && consoleModel == 0 && !cheatsEnabled) || consoleModel > 0) && (u8)a9ScfgRom == 1) {
+			*heapPointer = 0x02F80000;
+		} else {
+			*heapPointer = dsiHiHeap;
+		} */
+		*heapPointer = 0x027E0000;
 	} else {
 		*heapPointer = 0x027C0000;
 	}

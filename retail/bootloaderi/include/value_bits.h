@@ -33,5 +33,6 @@ extern u8 valueBits4;
 #define altReadMethod (valueBits3 & BIT(7))
 #define dsiWareAsSlot1 (valueBits4 & BIT(0))
 #define asyncCardReadMinimal (valueBits4 & BIT(1))
+#define dsiBinariesForNtrTitle (valueBits4 & BIT(2))
 
 #endif
