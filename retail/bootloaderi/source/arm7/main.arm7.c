@@ -844,7 +844,7 @@ u32 getRomPartLocation(const tNDSHeader* ndsHeader, const bool isESdk2, const bo
 	if (ndsHeader->unitCode > 0 && dsiModeConfirmed) {
 		return ROM_LOCATION_TWLSDK;
 	}
-	return dsiModeConfirmed ? ROM_LOCATION_DSIMODE : ROM_LOCATION;
+	return dsiModeConfirmed ? ROM_LOCATION_DSIMODE : (pkmnGen5 ? ROM_LOCATION+0x20 : ROM_LOCATION);
 }
 
 u32 getRomLocation(const tNDSHeader* ndsHeader, const bool isESdk2, const bool isSdk5, const bool dsiBios) {
