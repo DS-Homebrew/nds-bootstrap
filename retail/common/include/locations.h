@@ -35,8 +35,12 @@
 // WPA-WPA2 for DSi mode
 #define DSIWIFI_HEADER_LOCATION                   0x02600000 // DSi Wi-Fi Status, to be compatible with ARM9 check subroutine already made
 #define DSIWIFI_HEADER_SIZE                       0x20
+#define DSIWIFI_BINARY_SIZE                       0x25DB0
+#define DSIWIFI_OFFSET_TABLE_SIZE                 0x1CC
 #define DSIWIFI_MAIN_LOCATION                     (DSIWIFI_HEADER_LOCATION + DSIWIFI_HEADER_SIZE) // DSi Wi-Fi code itself
 #define DSIWIFI_PATCH_LOCATION                    0x0263F800 // <crc16>.ini patch table
+#define DSIWIFI_OLD_OFFSETS_LOCATION              0x0263FA00 // <crc16>.off offset table used for determining which offsets to change
+#define DSIWIFI_NEW_OFFSETS_LOCATION              0x0263FC00 // <crc16>.off offset table used for adding in new offsets in place of the old ones
 #define DSIWIFI_SCREEN_LOCATION                   0x02650000
 
 // In-game menu sizes

@@ -60,6 +60,8 @@ typedef struct cardengineArm7Patches {
     u32* newSwiHaltThumb;
     u32* j_twlGetPitchTable;
     u32* j_twlGetPitchTableThumb;
+	u32* tonccpySrcDst;
+	u32* ldrR0R048;
 	u32* reset;
 } cardengineArm7Patches;
 

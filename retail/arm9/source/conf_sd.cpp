@@ -723,6 +723,7 @@ void getIgmStrings(configuration* conf, bool b4ds) {
 	}
 }
 
+// Reads patches for loaded ARM7 binary
 static void readWifiPatchData(const configuration* conf, u16 crc16)
 {
 	char dsiPatchIniFile[48];
@@ -772,6 +773,50 @@ static void readWifiPatchData(const configuration* conf, u16 crc16)
 
 	patchData[2 * count] = 0;
 	patchData[2 * count + 1] = 0;
+}
+
+// Reads old/new offsets for loaded DSi WiFi binary
+static void readWifiOffsetPatchData(const configuration* conf, u16 crc16)
+{
+	char dsiPatchOffFile[48];
+	sprintf(dsiPatchOffFile, "%s/_nds/nds-bootstrap/dsiWifi/%04X.off", conf->bootstrapOnFlashcard ? "fat:" : "sd:", crc16);
+
+	FILE* file = fopen(dsiPatchOffFile, "r");
+	if (!file) {
+		return;
+	}
+
+	u32* patchData = (u32*)((crc16 == 0x7FBD) ? DSIWIFI_OLD_OFFSETS_LOCATION : DSIWIFI_NEW_OFFSETS_LOCATION);
+	int count = 0;
+	char line[256];
+
+	while (fgets(line, sizeof(line), file))
+	{
+		// Strip #comments
+		char* comment = strchr(line, '#');
+		if (comment) {
+			*comment = '\0';
+		}
+
+		// Skip empty lines
+		char* p = line + strspn(line, " \t\r\n");
+		if (*p == '\0') {
+			continue;
+		}
+
+		char* end;
+		const u32 patch_value = strtoul(p, &end, 16);
+		if (p == end || end[strspn(end, " \t\r\n")] != '\0') {
+			count = 0;	// malformed data, abort it all
+			break;
+		}
+
+		patchData[count] = patch_value;
+		count++;
+	}
+	fclose(file);
+
+	patchData[count] = 0;
 }
 
 int loadFromSD(configuration* conf, const char *bootstrapPath) {
@@ -1735,6 +1780,7 @@ int loadFromSD(configuration* conf, const char *bootstrapPath) {
 							fclose(arm7File);
 							// Try to load a DSi WiFi binary for it
 							char dsiWifiPath[48];
+							bool specificBinFound = false;
 							u16 crc16 = 0;
 							if (donorLoaded) {
 								crc16 = swiCRC16(0xFFFF, (void*)DONOR_ROM_ARM7_LOCATION, *(u32*)DONOR_ROM_ARM7_SIZE_LOCATION);
@@ -1744,9 +1790,19 @@ int loadFromSD(configuration* conf, const char *bootstrapPath) {
 							sprintf(dsiWifiPath, "%s/_nds/nds-bootstrap/dsiWifi/%04X.bin", conf->bootstrapOnFlashcard ? "fat:" : "sd:", crc16);
 							rc = loadCardEngineBinary(dsiWifiPath, (u8*)DSIWIFI_MAIN_LOCATION);
 							if (rc == 0) {
+								specificBinFound = true;
+							} else {
+								sprintf(dsiWifiPath, "%s/_nds/nds-bootstrap/dsiWifi/7FBD.bin", conf->bootstrapOnFlashcard ? "fat:" : "sd:"); // Default
+								rc = loadCardEngineBinary(dsiWifiPath, (u8*)DSIWIFI_MAIN_LOCATION);
+							}
+							if (rc == 0) {
 								// Read the DSi WiFi ini for the binary
 								// Stored at DSIWIFI_PATCH_LOCATION to be accessible by patch_arm7.c
 								readWifiPatchData(conf, crc16);
+								if (!specificBinFound) {
+									readWifiOffsetPatchData(conf, 0x7FBD);
+									readWifiOffsetPatchData(conf, crc16);
+								}
 							} else {
 #if 0
 								*(u32*)DSIWIFI_MAIN_LOCATION = crc16;

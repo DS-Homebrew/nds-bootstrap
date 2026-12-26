@@ -784,7 +784,7 @@ static void operaRamPatch(void) {
 // DSi WiFi for DS ARM7: Patch the ARM7
 // Apply patch table from the <crc16>.ini file
 bool dsiWifiPatched = false;
-static void dsiWifiPatch(const tNDSHeader* ndsHeader) {
+static void dsiWifiPatch(const cardengineArm7* ce7, const tNDSHeader* ndsHeader) {
 	if (ndsHeader->unitCode == 0 && dsiModeConfirmed) {
 		// Make sure you can read at 02600000 (8MB) if you reached here !!!
 		// SCFG must be set for 8MB at least
@@ -794,6 +794,44 @@ static void dsiWifiPatch(const tNDSHeader* ndsHeader) {
 		for (int i = 0; dsiWifiPatchData[i][0] != 0; i++) {
 			*(u32*)dsiWifiPatchData[i][0] = dsiWifiPatchData[i][1];
 		}
+
+		u32* dsiWifiBinary = (u32*)DSIWIFI_MAIN_LOCATION;
+		u32* oldOffsets = (u32*)DSIWIFI_OLD_OFFSETS_LOCATION;
+		u32* newOffsets = (u32*)DSIWIFI_NEW_OFFSETS_LOCATION;
+		if (oldOffsets[0] != 0 && newOffsets[0] != 0) {
+			// Patch branches and offsets within the DSi WiFi binary (7FBD.bin) to account for a different ARM7 binary
+			// Has no relation to dsiWifiPatchTbl
+			// If two functions are missing, they are substituted with tonccpySrcDst and ldrR0R048
+			for (u32 i = 0; i < DSIWIFI_BINARY_SIZE/4; i++) {
+				u32 offset = dsiWifiBinary[i];
+				bool branch = false;
+				if (offset >= 0xEB000000 && offset < 0xEC000000) {
+					branch = true;
+					offset = (u32)getOffsetFromBL(dsiWifiBinary+i);
+				}
+				for (u32 i2 = 0; i2 < DSIWIFI_OFFSET_TABLE_SIZE/4; i2++) {
+					if (oldOffsets[i2] == offset) {
+						u32 src = (u32)dsiWifiBinary;
+						src += i*4;
+						if (branch) {
+							if (newOffsets[i2] == 0) {
+								if (i2 == 5) {
+									setBL(src, (u32)ce7->patches->tonccpySrcDst);
+								} else if (i2 == 26) {
+									setBL(src, (u32)ce7->patches->ldrR0R048);
+								}
+							} else {
+								setBL(src, newOffsets[i2]);
+							}
+						} else {
+							dsiWifiBinary[i] = newOffsets[i2];
+						}
+						break;
+					}
+				}
+			}
+		}
+
 		if (dsiWifiPatchData[0][0] != 0) {
 			dsiWifiPatched = true;
 		}
@@ -941,7 +979,7 @@ u32 patchCardNdsArm7(
 
 	patchAutoPowerOff(ndsHeader);
 
-	dsiWifiPatch(ndsHeader);
+	dsiWifiPatch(ce7, ndsHeader);
 
 	dbg_printf("ERR_NONE\n\n");
 	return ERR_NONE;

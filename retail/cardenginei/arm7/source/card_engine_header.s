@@ -353,6 +353,8 @@ patches:
 .word   newSwiHaltThumb
 .word   j_twlGetPitchTable
 .word   j_twlGetPitchTableThumb
+.word   tonccpySrcDst
+.word   ldrR0R048
 #else
 .word   swi24
 .word   swi25
@@ -360,6 +362,8 @@ patches:
 .word   swi27
 .word   j_newSwiHalt
 .word   newSwiHaltThumb
+.word   0
+.word   0
 .word   0
 .word   0
 #endif
@@ -601,6 +605,22 @@ loc_2386F74:                             @ CODE XREF: sub_2386E60+C0?j
                 BX              LR
 @ End of function sub_2386E60
 .pool
+
+tonccpySrcDst:
+	push	{r4-r5, lr}
+	mov		r4, r0
+	mov		r5, r1
+	mov		r0, r5
+	mov		r1, r4
+	bl		tonccpy
+	pop		{r4-r5, pc}
+
+ldrR0R048:
+	ldr		r0, [r0,#0x48]
+	cmp		r0, #2
+	moveq	r0, #1
+	movne	r0, #0
+	bx		lr
 @---------------------------------------------------------------------------------
 #endif
 @---------------------------------------------------------------------------------
