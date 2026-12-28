@@ -309,6 +309,7 @@ clean:
 	@$(MAKE) -C cardengine/arm9_igm clean
 	@$(MAKE) -C cardengine/arm9_igm_extmem clean
 	@$(MAKE) -C cardengine/arm9 clean
+	@$(MAKE) -C cardengine/arm9_32 clean
 	@$(MAKE) -C cardengine/arm9_start clean
 	@$(MAKE) -C cardengine/arm9_start_foto clean
 	@$(MAKE) -C cardengine/arm9_alt clean
