@@ -30,7 +30,7 @@
 
 #define RAW_MAXIM     0x00FFFFFF // 3-bytes length, 16MB - 1
 
-static unsigned char* encr_data = (unsigned char*)BLOWFISH_LOCATION_B4DS;
+static u32* encr_data = (u32*)BLOWFISH_LOCATION_B4DS;
 
 /*static void decompressLZ77Backwards(u8* addr, u32 size) {
 	u32 len = *(u32*)(addr + size - 4) + size;

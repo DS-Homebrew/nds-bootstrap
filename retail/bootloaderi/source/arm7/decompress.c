@@ -33,7 +33,7 @@
 
 extern bool dsiModeConfirmed;
 
-static unsigned char* encr_data = (unsigned char*)BLOWFISH_LOCATION;
+static u32* encr_data = (u32*)BLOWFISH_LOCATION;
 
 /*static void decompressLZ77Backwards(u8* addr, u32 size) {
 	u32 len = *(u32*)(addr + size - 4) + size;
@@ -375,14 +375,17 @@ void init1(u32 cardheader_gamecode)
 		toncset(encr_data, 0, 0x1048);
 		dbg_printf("DS blowfish key loaded from a BIOS dump\n");
 	} else {
-		extern u16 biosRead16(u32 addr);
-		const void* src = (void*)0x30;
-		u16* dst = (u16*)card_hash;
+		REG_SCFG_ROM |= BIT(9); // Switch to DS BIOS on ARM7 to obtain the DS blowfish key
+		if (REG_SCFG_ROM & BIT(9)) {
+			extern u16 biosRead16(u32 addr);
+			const void* src = (void*)0x30;
+			u16* dst = (u16*)card_hash;
 
-		for (u16 i = 0; i < 0x1048; i+=2) {
-			dst[i>>1] = biosRead16(((u32)src) + i);
+			for (u16 i = 0; i < 0x1048; i+=2) {
+				dst[i>>1] = biosRead16(((u32)src) + i);
+			}
+			dbg_printf("DS blowfish key loaded straight from the BIOS\n");
 		}
-		dbg_printf("DS blowfish key loaded straight from the BIOS\n");
 	}
 	arg2[0] = *(u32 *)&cardheader_gamecode;
 	arg2[1] = (*(u32 *)&cardheader_gamecode) >> 1;
@@ -403,7 +406,7 @@ bool decrypt_arm9ntr(const tDSiHeader* dsiHeader)
 	// Decrypt NDS secure area
 	u32 *p = (u32*)dsiHeader->ndshdr.arm9destination;
 
-	if ((!(REG_SCFG_ROM & BIT(9)) && encr_data[0] == 0) || p[0] == 0 || (p[0] == 0xE7FFDEFF && p[1] == 0xE7FFDEFF)) {
+	if (p[0] == 0 || (p[0] == 0xE7FFDEFF && p[1] == 0xE7FFDEFF)) {
 		toncset(encr_data, 0, 0x1048);
 		return false;
 	}
