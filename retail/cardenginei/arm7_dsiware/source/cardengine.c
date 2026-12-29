@@ -52,6 +52,7 @@
 #define quitOnFlashcard BIT(10)
 #define wideCheatUsed BIT(12)
 #define twlTouch BIT(15)
+#define b_dsiBios BIT(18)
 #define bootstrapOnFlashcard BIT(19)
 #define ndmaDisabled BIT(20)
 #define useColorLut BIT(22)
@@ -446,7 +447,7 @@ void returnToLoader(bool reboot) {
 		tonccpy((u8*)0x02000400, (u8*)twlCfgLoc, 0x128);
 	}
 
-	if (reboot || ((valueBits & twlTouch) && !(*(u8*)0x02FFE1BF & BIT(0))) || (valueBits & wideCheatUsed)) {
+	if (reboot || !(valueBits & b_dsiBios) || ((valueBits & twlTouch) && !(*(u8*)0x02FFE1BF & BIT(0))) || ((valueBits & b_dsiSD) && (valueBits & wideCheatUsed))) {
 		if (consoleModel < 2) {
 			unlaunchSetFilename();
 			readSoftResetId(true);
