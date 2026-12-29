@@ -373,6 +373,7 @@ void init1(u32 cardheader_gamecode)
 	if (encr_data[0]) {
 		tonccpy(card_hash, encr_data, 4*(1024 + 18));
 		toncset(encr_data, 0, 0x1048);
+		dbg_printf("DS blowfish key loaded from a BIOS dump\n");
 	} else {
 		extern u16 biosRead16(u32 addr);
 		const void* src = (void*)0x30;
@@ -381,6 +382,7 @@ void init1(u32 cardheader_gamecode)
 		for (u16 i = 0; i < 0x1048; i+=2) {
 			dst[i>>1] = biosRead16(((u32)src) + i);
 		}
+		dbg_printf("DS blowfish key loaded straight from the BIOS\n");
 	}
 	arg2[0] = *(u32 *)&cardheader_gamecode;
 	arg2[1] = (*(u32 *)&cardheader_gamecode) >> 1;
