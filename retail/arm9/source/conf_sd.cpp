@@ -2044,6 +2044,7 @@ int loadFromSD(configuration* conf, const char *bootstrapPath) {
 			cebin = fopen(conf->bootstrapOnFlashcard ? "sd:/_nds/bios7.bin" : "fat:/_nds/bios7.bin", "rb");
 		}
 		if (cebin) {
+			fseek(cebin, 0x30, SEEK_SET);
 			fread((void*)BLOWFISH_LOCATION, 1, 0x1048, cebin);
 		} else {
 			toncset((void*)BLOWFISH_LOCATION, 0, 0x1048);
@@ -2651,6 +2652,7 @@ int loadFromSD(configuration* conf, const char *bootstrapPath) {
 		// Load DS blowfish
 		cebin = fopen("fat:/_nds/bios7.bin", "rb");
 		if (cebin) {
+			fseek(cebin, 0x30, SEEK_SET);
 			fread((void*)BLOWFISH_LOCATION_B4DS, 1, 0x1048, cebin);
 		} else {
 			toncset((void*)BLOWFISH_LOCATION_B4DS, 0, 0x1048);
