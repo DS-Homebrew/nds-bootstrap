@@ -342,7 +342,18 @@ void init2(u32 *magic, u32 a[3])
 
 void init1(u32 cardheader_gamecode)
 {
-	tonccpy(card_hash, encr_data, 4*(1024 + 18));
+	if (encr_data[0]) {
+		tonccpy(card_hash, encr_data, 4*(1024 + 18));
+		toncset(encr_data, 0, 0x1048);
+	} else {
+		extern u16 biosRead16(u32 addr);
+		const void* src = (void*)0x30;
+		u16* dst = (u16*)card_hash;
+
+		for (u16 i = 0; i < 0x1048; i+=2) {
+			dst[i>>1] = biosRead16(((u32)src) + i);
+		}
+	}
 	arg2[0] = *(u32 *)&cardheader_gamecode;
 	arg2[1] = (*(u32 *)&cardheader_gamecode) >> 1;
 	arg2[2] = (*(u32 *)&cardheader_gamecode) << 1;
@@ -390,6 +401,5 @@ bool decrypt_arm9(const tNDSHeader* ndsHeader)
 		size -= 8;
 	}
 
-	toncset(encr_data, 0, 0x1048);
 	return true;
 }

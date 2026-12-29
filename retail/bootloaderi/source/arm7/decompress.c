@@ -14,6 +14,7 @@
 */
 #include <nds/ndstypes.h>
 #include <nds/memory.h> // tNDSHeader
+#include <nds/system.h> // REG_SCFG_ROM
 #include "nds_header.h"
 #include "module_params.h"
 #include "unpatched_funcs.h"
@@ -369,7 +370,18 @@ void init2(u32 *magic, u32 a[3])
 
 void init1(u32 cardheader_gamecode)
 {
-	tonccpy(card_hash, encr_data, 4*(1024 + 18));
+	if (encr_data[0]) {
+		tonccpy(card_hash, encr_data, 4*(1024 + 18));
+		toncset(encr_data, 0, 0x1048);
+	} else {
+		extern u16 biosRead16(u32 addr);
+		const void* src = (void*)0x30;
+		u16* dst = (u16*)card_hash;
+
+		for (u16 i = 0; i < 0x1048; i+=2) {
+			dst[i>>1] = biosRead16(((u32)src) + i);
+		}
+	}
 	arg2[0] = *(u32 *)&cardheader_gamecode;
 	arg2[1] = (*(u32 *)&cardheader_gamecode) >> 1;
 	arg2[2] = (*(u32 *)&cardheader_gamecode) << 1;
@@ -389,7 +401,7 @@ bool decrypt_arm9ntr(const tDSiHeader* dsiHeader)
 	// Decrypt NDS secure area
 	u32 *p = (u32*)dsiHeader->ndshdr.arm9destination;
 
-	if (p[0] == 0 || (p[0] == 0xE7FFDEFF && p[1] == 0xE7FFDEFF)) {
+	if ((!(REG_SCFG_ROM & BIT(9)) && encr_data[0] == 0) || p[0] == 0 || (p[0] == 0xE7FFDEFF && p[1] == 0xE7FFDEFF)) {
 		toncset(encr_data, 0, 0x1048);
 		return false;
 	}
@@ -417,13 +429,10 @@ bool decrypt_arm9ntr(const tDSiHeader* dsiHeader)
 		size -= 8;
 	}
 
-	toncset(encr_data, 0, 0x1048);
 	return true;
 }
 
 bool decrypt_arm9(const tDSiHeader* dsiHeader)
 {
-	bool result = decrypt_arm9ntr(dsiHeader);
-
-	return result;
+	return decrypt_arm9ntr(dsiHeader);
 }
