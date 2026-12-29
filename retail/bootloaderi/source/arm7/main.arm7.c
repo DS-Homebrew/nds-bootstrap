@@ -2028,13 +2028,16 @@ int arm7_main(void) {
 		newArm7binarySize = ndsHeader->arm7binarySize;
 		newArm7ibinarySize = __DSiHeader->arm7ibinarySize;
 
-		if ((!dsiWramAccess || colorLutEnabled) && (
+		const bool externalDSiBios = ((REG_SCFG_ROM & BIT(9)) && *(u32*)0x02F78020 == 0xEA001FF6);
+
+		if (externalDSiBios
+		 || ((!dsiWramAccess || colorLutEnabled) && (
 			memcmp(romTid, "KKT", 3) == 0 // Cut the Rope
 		 || memcmp(romTid, "KGU", 3) == 0 // Flipnote Studio
 		 || memcmp(romTid, "KNL", 3) == 0 // myNotebook Red
 		 || memcmp(romTid, "KNG", 3) == 0 // myNotebook Green
 		 || memcmp(romTid, "KNB", 3) == 0 // myNotebook Blue
-		)) {
+		))) {
 			patchHiHeapPointerDSiWare(moduleParams, ndsHeader);
 		}
 
@@ -2100,6 +2103,11 @@ int arm7_main(void) {
 				dbg_printf("ERR_LOAD_OTHR");
 				errorOutput();
 			}
+		}
+
+		if (externalDSiBios) {
+			extern void fixForDifferentA7Bios(const cardengineArm7* ce7, const tNDSHeader* ndsHeader, const module_params_t* moduleParams);
+			fixForDifferentA7Bios((cardengineArm7*)ce7Location, ndsHeader, moduleParams);
 		}
 
 		extern void patchAutoPowerOff(const tNDSHeader* ndsHeader);

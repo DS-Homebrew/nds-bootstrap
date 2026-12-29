@@ -2075,9 +2075,10 @@ int loadFromSD(configuration* conf, const char *bootstrapPath) {
 				}
 			}
 			fclose(cebin);
-
+		}
+		if ((!isDSiMode() || (!cebin && REG_SCFG_EXT7 != 0)) && unitCode>0 && (conf->dsiMode || conf->isDSiWare) && strncmp(romTid, "V2G", 3) != 0) {
 			// Load DSi ARM7 BIOS
-			const u32 relocAddr7 = relocAddr9+0x8000;
+			const u32 relocAddr7 = 0x02F78000;
 			cebin = fopen(conf->bootstrapOnFlashcard ? "fat:/_nds/bios7i.bin" : "sd:/_nds/bios7i.bin", "rb");
 			if (!cebin) {
 				cebin = fopen(conf->bootstrapOnFlashcard ? "fat:/_nds/bios7i_part1.bin" : "sd:/_nds/bios7i_part1.bin", "rb");

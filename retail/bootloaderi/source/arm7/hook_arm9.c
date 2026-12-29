@@ -345,9 +345,11 @@ int hookNdsRetailArm9(
 			}
 			ce9->romLocation = ce9->cacheAddress;
 			ce9->cacheSlots = size/cacheBlockSize;
-			if (consoleModel == 0 && ((!(ce9->valueBits & b_dsiBios) && *(u32*)0x02F70000 == 0xEA00002E) || ((REG_SCFG_ROM & BIT(9)) && *(u32*)0x02F78020 == 0xEA001FF6))) {
+			const bool externalDSiA9Bios = (!(ce9->valueBits & b_dsiBios) && *(u32*)0x02F70000 == 0xEA00002E);
+			if (consoleModel == 0 && (externalDSiA9Bios || ((REG_SCFG_ROM & BIT(9)) && *(u32*)0x02F78020 == 0xEA001FF6))) {
 				// Reduce LRU cache size to not overwrite externally loaded DSi BIOS dumps
-				while (ce9->cacheAddress+(ce9->cacheSlots*cacheBlockSize) > 0x02F70000) {
+				const u32 end = externalDSiA9Bios ? 0x02F70000 : 0x02F78000;
+				while (ce9->cacheAddress+(ce9->cacheSlots*cacheBlockSize) > end) {
 					ce9->cacheSlots--;
 				}
 			}

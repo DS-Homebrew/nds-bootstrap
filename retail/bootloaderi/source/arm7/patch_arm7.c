@@ -242,7 +242,7 @@ static u16 swi12Patch[2] =
 	0x4770, // BX LR
 };
 
-static void fixForDifferentBios(const cardengineArm7* ce7, const tNDSHeader* ndsHeader, const module_params_t* moduleParams) {
+void fixForDifferentA7Bios(const cardengineArm7* ce7, const tNDSHeader* ndsHeader, const module_params_t* moduleParams) {
 	u32* swi12Offset = patchOffsetCache.a7Swi12Offset;
 	bool useGetPitchTableBranch = (patchOffsetCache.a7IsThumb && !isSdk5(moduleParams));
 	u32* swiGetPitchTableOffset = patchOffsetCache.swiGetPitchTableOffset;
@@ -971,7 +971,7 @@ u32 patchCardNdsArm7(
 		operaRamPatch();
 	}
 
-	fixForDifferentBios(ce7, ndsHeader, moduleParams);
+	fixForDifferentA7Bios(ce7, ndsHeader, moduleParams);
 
 	//if (!gameOnFlashcard) {
 		patchSdCardReset(ndsHeader, moduleParams);
