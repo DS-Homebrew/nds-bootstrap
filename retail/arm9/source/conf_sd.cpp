@@ -2078,7 +2078,7 @@ int loadFromSD(configuration* conf, const char *bootstrapPath) {
 		}
 		if ((!isDSiMode() || (!cebin && REG_SCFG_EXT7 != 0)) && unitCode>0 && (conf->dsiMode || conf->isDSiWare) && strncmp(romTid, "V2G", 3) != 0) {
 			// Load DSi ARM7 BIOS
-			const u32 relocAddr7 = 0x02F78000;
+			const u32 relocAddr7 = (!conf->isDSiWare || (conf->valueBits4 & BIT(0))) ? 0x02F78000 : 0x02F81000;
 			cebin = fopen(conf->bootstrapOnFlashcard ? "fat:/_nds/bios7i.bin" : "sd:/_nds/bios7i.bin", "rb");
 			if (!cebin) {
 				cebin = fopen(conf->bootstrapOnFlashcard ? "fat:/_nds/bios7i_part1.bin" : "sd:/_nds/bios7i_part1.bin", "rb");
@@ -2090,10 +2090,10 @@ int loadFromSD(configuration* conf, const char *bootstrapPath) {
 				cebin = fopen(conf->bootstrapOnFlashcard ? "sd:/_nds/bios7i_part1.bin" : "fat:/_nds/bios7i_part1.bin", "rb");
 			}
 			if (cebin) {
-				fread((u8*)relocAddr7, 1, 0x8000, cebin);
+				fread((u8*)0x02F78000, 1, 0x8000, cebin);
 
 				// Relocate address
-				*(u32*)(relocAddr7+0x58A8) += relocAddr7;
+				*(u32*)(0x02F78000+0x58A8) += relocAddr7;
 			}
 			fclose(cebin);
 		}

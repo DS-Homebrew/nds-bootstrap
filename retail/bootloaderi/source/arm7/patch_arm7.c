@@ -242,7 +242,7 @@ static u16 swi12Patch[2] =
 	0x4770, // BX LR
 };
 
-void fixForDifferentA7Bios(const cardengineArm7* ce7, const tNDSHeader* ndsHeader, const module_params_t* moduleParams) {
+void fixForDifferentA7Bios(const cardengineArm7* ce7, const tNDSHeader* ndsHeader, const module_params_t* moduleParams, const u32 externalBiosOffset) {
 	u32* swi12Offset = patchOffsetCache.a7Swi12Offset;
 	bool useGetPitchTableBranch = (patchOffsetCache.a7IsThumb && !isSdk5(moduleParams));
 	u32* swiGetPitchTableOffset = patchOffsetCache.swiGetPitchTableOffset;
@@ -294,7 +294,7 @@ void fixForDifferentA7Bios(const cardengineArm7* ce7, const tNDSHeader* ndsHeade
 	dbg_hexa((u32)swiGetPitchTableOffset);
 	dbg_printf("\n\n");
 
-	if ((REG_SCFG_ROM & BIT(9)) && *(u32*)0x02F78020 == 0xEA001FF6 && ndsHeader->unitCode > 0 && dsiModeConfirmed) {
+	if ((REG_SCFG_ROM & BIT(9)) && *(u32*)externalBiosOffset == 0xEA001FF6 && ndsHeader->unitCode > 0 && dsiModeConfirmed) {
 		u16* swi24Offset = patchOffsetCache.a7Swi24Offset;
 		u16* swi25Offset = patchOffsetCache.a7Swi25Offset;
 		u16* swi26Offset = patchOffsetCache.a7Swi26Offset;
@@ -567,14 +567,13 @@ void patchRamClearI(const tNDSHeader* ndsHeader, const module_params_t* modulePa
 	}
 
 	if (*(u32*)0x02FFE1A0 != 0x00403000) {
-		// extern u8 consoleModel;
+		extern u8 consoleModel;
 		extern u32 ce7Location;
-		// extern u32 cheatSizeTotal;
-		// const bool cheatsEnabled = (cheatSizeTotal > 4 && cheatSizeTotal <= 0x8000);
+		extern u32 cheatSizeTotal;
+		const bool cheatsEnabled = (cheatSizeTotal > 4 && cheatSizeTotal <= 0x8000);
 
-		// ramClearOffset[0] = (consoleModel == 0 && _isDSiWare && cheatsEnabled && newArm7binarySize != 0x28E54) ? CHEAT_ENGINE_DSIWARE_LOCATION3 : 0x02FFC000;
-		if (!_isDSiWare || dsiWareAsSlot1) {
-			ramClearOffset[0] -= 0x1850;
+		if (consoleModel == 0 && _isDSiWare && cheatsEnabled && newArm7binarySize != 0x28E54) {
+			ramClearOffset[0] = CHEAT_ENGINE_DSIWARE_LOCATION3;
 		}
 		ramClearOffset[2] = ce7Location;
 	} else {
@@ -971,7 +970,7 @@ u32 patchCardNdsArm7(
 		operaRamPatch();
 	}
 
-	fixForDifferentA7Bios(ce7, ndsHeader, moduleParams);
+	fixForDifferentA7Bios(ce7, ndsHeader, moduleParams, 0x02F78020);
 
 	//if (!gameOnFlashcard) {
 		patchSdCardReset(ndsHeader, moduleParams);
