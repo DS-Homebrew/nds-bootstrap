@@ -83,6 +83,7 @@ The last known AI-free version is [v2.17.0: 10th Anniversary Release](https://gi
    - Pokémon Wii connection patch from Pico Loader
    - SD -> flashcard R/W patch for DSiWare
    - Frame/Refresh rate adjustment code from [FastVideoDSPlayer](https://github.com/Gericom/FastVideoDSPlayer)
+- [Mikelan98](https://github.com/mikelan98) & AdAstra: WPA 1/2 support for standard/non-DSi-Enhanced DS games
 - [ApacheThunder](https://github.com/ApacheThunder): Some early fixes/improvements
 - [damianoamatruda](https://github.com/damianoamatruda)
 - arraystock
