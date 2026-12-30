@@ -304,9 +304,9 @@ static void loadColorLut(const bool isRunFromFlashcard, const bool phatColors) {
 		// Load color LUT
 		char lutName[128] = {0};
 		FILE* file = fopen(txtPath, "rb");
-		fread(lutName, 1, 128, file);
-		fclose(file);
-
+		fread(lutName, 1, sizeof(lutName) - 1, file); // Keep the last byte as NUL
+fclose(file);
+lutName[strcspn(lutName, "\r\n")] = '\0'; // Ignore a trailing line break
 		char colorLutPath[256];
 		sprintf(colorLutPath, "%s:/_nds/colorLut/%s.lut", isRunFromFlashcard ? "fat" : "sd", lutName);
 
