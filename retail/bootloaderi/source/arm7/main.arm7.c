@@ -1366,7 +1366,7 @@ static void setMemoryAddress(const tNDSHeader* ndsHeader, const module_params_t*
 			tonccpy((u32*)0x02FFD000, (u32*)DSI_HEADER_SDK5, 0x7B0);	// Make a duplicate of DSi header
 		}
 
-		if (*(u32*)(DSI_HEADER_SDK5+0x1A0) != 0x00403000 && *(u8*)(DSI_HEADER_SDK5+0x234) < 4) {
+		if (*(u8*)(DSI_HEADER_SDK5+0x234) < 4) {
 			*(u8*)(DSI_HEADER_SDK5+0x234) = 6; // Workaround to not overwrite 0x02F80000-0x02F88000
 		}
 

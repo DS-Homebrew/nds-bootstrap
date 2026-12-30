@@ -1720,13 +1720,13 @@ int loadFromSD(configuration* conf, const char *bootstrapPath) {
 				if (conf->gameOnFlashcard && altReadMethod) {
 					// Load SDK5 DLDI ce9 binary
 					loadCardEngineBinary(
-						binary3 ? "nitro:/cardenginei_arm9_twlsdk3_dldi.lz77" : "nitro:/cardenginei_arm9_twlsdk_dldi.lz77",
+						"nitro:/cardenginei_arm9_twlsdk_dldi.lz77",
 						(u8*)CARDENGINEI_ARM9_SDK5_BUFFERED_LOCATION
 					);
 				} else {
 					// Load SDK5 ce9 binary
 					loadCardEngineBinary(
-						binary3 ? "nitro:/cardenginei_arm9_twlsdk3.lz77" : "nitro:/cardenginei_arm9_twlsdk.lz77",
+						"nitro:/cardenginei_arm9_twlsdk.lz77",
 						(u8*)CARDENGINEI_ARM9_SDK5_BUFFERED_LOCATION
 					);
 				}
@@ -1884,7 +1884,7 @@ int loadFromSD(configuration* conf, const char *bootstrapPath) {
 
 			// Load ce9 binary
 			loadCardEngineBinary(
-				binary3 ? "nitro:/cardenginei_arm9_dsiware3.lz77" : "nitro:/cardenginei_arm9_dsiware.lz77",
+				"nitro:/cardenginei_arm9_dsiware.lz77",
 				(u8*)CARDENGINEI_ARM9_BUFFERED_LOCATION
 			);
 
